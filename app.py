@@ -1,9 +1,14 @@
 import streamlit as st
 import pickle
 import re
+import nltk
+
+nltk.download('stopwords', quiet=True)
+
 from nltk.corpus import stopwords
 from nltk.stem import PorterStemmer
 
+STOP_WORDS = set(stopwords.words('english'))
 # Load the saved model
 with open("model.pkl", "rb") as file:
     model = pickle.load(file)
@@ -20,8 +25,8 @@ def preprocess(text):
     text = text.lower()
     text = re.sub('[^a-zA-Z]', ' ', text)
     words = text.split()
-    words = [ps.stem(word) for word in words if word not in stopwords.words('english')]
-    return " ".join(words)
+words = [ps.stem(word) for word in words if word not in STOP_WORDS]
+return " ".join(words)
 
 # Streamlit webpage
 st.title("📩 Spam SMS Detection")
