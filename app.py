@@ -1,52 +1,50 @@
+
 import streamlit as st
 import pickle
 import re
 import nltk
 
-nltk.download('stopwords', quiet=True)
-
 from nltk.corpus import stopwords
 from nltk.stem import PorterStemmer
 
+# Download NLTK stopwords
+nltk.download('stopwords', quiet=True)
+
 STOP_WORDS = set(stopwords.words('english'))
-# Load the saved model
-with open("model.pkl", "rb") as file:
-    model = pickle.load(file)
-
-# Load the saved TF-IDF vectorizer
-with open("vectorizer.pkl", "rb") as file:
-    tfidf = pickle.load(file)
-
-# Create Porter Stemmer
 ps = PorterStemmer()
 
-# Function to preprocess user input
-def preprocess(text):
-    text = text.lower()
-    text = re.sub('[^a-zA-Z]', ' ', text)
-    words = text.split()
-words = [ps.stem(word) for word in words if word not in STOP_WORDS]
-return " ".join(words)
+# Load saved model and vectorizer
+with open('model.pkl', 'rb') as f:
+    model = pickle.load(f)
 
-# Streamlit webpage
-st.title("📩 Spam SMS Detection")
+with open('vectorizer.pkl', 'rb') as f:
+    vectorizer = pickle.load(f)
 
-st.write("Enter an SMS message below to check whether it is Spam or Ham.")
 
-# Text input
-message = st.text_area("Enter your message:")
+# Text preprocessing function
+def preprocess(message):
+    message = message.lower()
+    words = re.sub('[^a-zA-Z]', ' ', message)
+    words = words.split()
+    words = [ps.stem(word) for word in words if word not in STOP_WORDS]
+    return " ".join(words)
 
-# Predict button
+
+# Streamlit application
+st.title("SMS Spam Detection")
+st.write("Enter a message to check whether it is Spam or Ham.")
+
+message = st.text_area("Enter your SMS message:")
+
 if st.button("Predict"):
-
     if message.strip() == "":
         st.warning("Please enter a message.")
     else:
         processed_message = preprocess(message)
-        vector = tfidf.transform([processed_message])
-        prediction = model.predict(vector)
+        transformed_message = vectorizer.transform([processed_message])
+        prediction = model.predict(transformed_message)
 
         if prediction[0] == 1:
-            st.error("🚫 Spam Message")
+            st.error("Spam Message")
         else:
-            st.success("✅ Ham Message")
+            st.success("Ham Message")
